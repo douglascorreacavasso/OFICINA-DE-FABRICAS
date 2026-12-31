@@ -1,0 +1,89 @@
+{
+  "id": "P06",
+  "projeto": "OFICINA-DE-FABRICAS",
+  "estado": "candidato; não instalado",
+  "origem": "Inventário R3 v6, 31/12/2026",
+  "sha256_origem": "704cd6930cf5a5f22a4c1e39486854fec54dc84758faa92dd28a0dd5165e56a6",
+  "arquivos_originais": [
+    {
+      "path": "app.py",
+      "sha256": "c6e5598a8b9140f4b9da7ad497627835c63b9382026ff01808d48df2a13c53bf"
+    },
+    {
+      "path": "fconstrutor/__init__.py",
+      "sha256": "6a6483fc3fa7d30e443a5761a748487fbcbfb7cb29df625a6135f8343022d761"
+    },
+    {
+      "path": "fconstrutor/fixtures.py",
+      "sha256": "54d963c7e898ad176af6a803bb888a4983ffdc8c4390f3f21f682c1cbbd44bf6"
+    },
+    {
+      "path": "fconstrutor/model.py",
+      "sha256": "b3e568f5bff916f742151763ae57b1173f54557336c4278c4e26371efc792266"
+    },
+    {
+      "path": "fconstrutor/replay.py",
+      "sha256": "eb5e6253df65bbb288355a2d4493dda3edfe91c192afb76071d255009f57d790"
+    },
+    {
+      "path": "fconstrutor/replay_view.py",
+      "sha256": "5a2e5001c51dccb130197532189b939bb08837a25cdbe21cf6562e2383ee4c0b"
+    },
+    {
+      "path": "fconstrutor/report.py",
+      "sha256": "e2418f1e2c88589252e86faf4a3c730c97863ad7a0ad4ec65949251615f1541c"
+    },
+    {
+      "path": "fconstrutor/scene3d.py",
+      "sha256": "5a45eb3360ce2f542febd1858b38d4d2e6c8b39dd1ee41b3ccd4ee13d06a9679"
+    },
+    {
+      "path": "fconstrutor/session.py",
+      "sha256": "02da4d332bfe1d6075f188500a7c25ada40161cfc3f93e9951b3911f8072f6e2"
+    },
+    {
+      "path": "fconstrutor/simulation.py",
+      "sha256": "81941f364bed28b5b259ce8194611bce8d3775e412aef9accb4f20cb639ba66c"
+    },
+    {
+      "path": "fconstrutor/ui.py",
+      "sha256": "a0351a50c56f6de93e05c85a11254b5b3d768bb93a9dcc18d12dc1e0cd5e1ca5"
+    },
+    {
+      "path": "fixture-session-merge.json",
+      "sha256": "b768d0e3e2a028ea06b414e0e5c5b4baa32f8f5432897842001867b27c95b269"
+    },
+    {
+      "path": "qa.py",
+      "sha256": "2fdb8c537199dd6c0241bd84f426f2fd8acb3f476ea0b3e483feedc3f7d44f94"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "15805ff70ef4d09d6e999cb24756742ace3a259a3971e67583293ba680b2abef"
+    },
+    {
+      "path": "tests/test_model.py",
+      "sha256": "b41bd37cd8518389ef4485a8f4d511d6bd131c8de6c921d1d62903547dad23f7"
+    },
+    {
+      "path": "tests/test_replay.py",
+      "sha256": "27eb0604662ce77b75f7779a584abdd010ff66d3593e00e97df1043a9a59f512"
+    },
+    {
+      "path": "tests/test_report.py",
+      "sha256": "150f7f2f5932be372cabc180a539992a7054d686b7f647c153d9ff2a007c9a62"
+    },
+    {
+      "path": "tests/test_session_r12.py",
+      "sha256": "e7f2a4f7a3f4e0acdfa694c4518b7e043cb94c3d81682bf983d7ab6b78165bdb"
+    },
+    {
+      "path": "tests/test_simulation.py",
+      "sha256": "d390a66e97ef7eecc0f0a5c044cc2141aade8dd74cef43beab3afec2bf65ab6e"
+    }
+  ],
+  "excluidos_total": 34,
+  "limites": [
+    "Reuso interno de outros motores e/ou ativos não redistribuído: verificar direitos antes de compor publicação executável."
+  ]
+}

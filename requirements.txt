@@ -1,0 +1,2 @@
+# Somente biblioteca padrão Python 3.12+; Tkinter incluído na instalação Python Windows.
+# Não há dependências pip.

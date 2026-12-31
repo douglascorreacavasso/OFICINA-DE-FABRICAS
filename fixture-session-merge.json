@@ -1,0 +1,144 @@
+{
+  "schema": "oficina-fabricas.replay-session/1",
+  "layout": {
+    "schema": "fconstrutor.layout/1",
+    "name": "Duas esteiras convergentes",
+    "units": "m_virtuais",
+    "room": {
+      "width": 10.0,
+      "height": 8.0
+    },
+    "entrada": [
+      0.0,
+      0.0
+    ],
+    "saida": [
+      10.0,
+      8.0
+    ],
+    "stations": [
+      {
+        "id": "a",
+        "capacity": 1,
+        "service_distribution": {
+          "kind": "fixed",
+          "value": 1.0
+        },
+        "queue_limit": 8,
+        "x": 1.0,
+        "y": 1.0,
+        "width": 1.0,
+        "height": 1.0,
+        "cost_units": 1.0
+      },
+      {
+        "id": "b",
+        "capacity": 1,
+        "service_distribution": {
+          "kind": "fixed",
+          "value": 1.0
+        },
+        "queue_limit": 8,
+        "x": 1.0,
+        "y": 5.0,
+        "width": 1.0,
+        "height": 1.0,
+        "cost_units": 1.0
+      },
+      {
+        "id": "merge",
+        "capacity": 1,
+        "service_distribution": {
+          "kind": "fixed",
+          "value": 2.0
+        },
+        "queue_limit": 8,
+        "x": 5.0,
+        "y": 3.0,
+        "width": 1.0,
+        "height": 1.0,
+        "cost_units": 1.0
+      }
+    ],
+    "edges": [
+      {
+        "source": "a",
+        "target": "merge",
+        "delay": 1.0,
+        "kind": "esteira_virtual",
+        "cost_units": 0.0
+      },
+      {
+        "source": "b",
+        "target": "merge",
+        "delay": 1.0,
+        "kind": "esteira_virtual",
+        "cost_units": 0.0
+      }
+    ],
+    "routes": {
+      "alpha": [
+        "a",
+        "merge"
+      ],
+      "beta": [
+        "b",
+        "merge"
+      ]
+    },
+    "distance_cost_factor": 0.0,
+    "delay_per_m_virtual": 0.0
+  },
+  "arrivals": [
+    {
+      "time": 0.0,
+      "job_type": "alpha"
+    },
+    {
+      "time": 0.1,
+      "job_type": "beta"
+    },
+    {
+      "time": 0.2,
+      "job_type": "alpha"
+    },
+    {
+      "time": 0.30000000000000004,
+      "job_type": "beta"
+    },
+    {
+      "time": 0.4,
+      "job_type": "alpha"
+    },
+    {
+      "time": 0.5,
+      "job_type": "beta"
+    }
+  ],
+  "seed": 42,
+  "horizon": 20.0,
+  "time": 3.0,
+  "camera": {
+    "yaw": 35.0,
+    "elevation": 38.0,
+    "zoom": 1.0
+  },
+  "selected": "job:1",
+  "proof": {
+    "result": "a69865388b0c613a422e8dc1a5a9aeb86f3f353f56d4ab3520c953b0bd9dedb4",
+    "tape": "b28690b25d1282c1144b2a20d0d3d75a1551b01b6bdce66d661e829a7ec73690",
+    "frame": "17f2424a6a6bb815157ff42e63afd8079dac03a42ec761f45e39461483fea398",
+    "scene": "04b35a2068d015b091b9371b18daaab547da96a3c7650976ad6871fccbaa5aba",
+    "event": "72ae3b6a507385d42816f9b857c230ef78f7c4a48aa4fb2e9b2843384ffb38c9",
+    "event_index": 18,
+    "states": {
+      "scheduled": 0,
+      "queued": 2,
+      "in_service": 2,
+      "in_transit": 2,
+      "completed": 0,
+      "dropped": 0
+    }
+  },
+  "checksum": "007045b49dad6efe1ee3653bb5daab610f79d6fbdffb4ce49ff23a6a38df5639"
+}
