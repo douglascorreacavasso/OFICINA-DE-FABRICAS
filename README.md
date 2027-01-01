@@ -31,3 +31,20 @@ Arquivo ZIP candidato original verificado por SHA256; seleção não destrutiva 
 Esta seleção preserva apenas fontes textuais próprias revisadas, testes e fixtures sintéticas identificadas. Exclui executáveis, imagens, dados privados, capturas, provas locais, backups e fornecedores com aprovação pública pendente. Não equivale ao pacote executável completo; executar apenas em ambiente de desenvolvimento auditado. Nenhuma nova suíte foi executada nesta triagem.
 
 - Reuso interno de outros motores e/ou ativos não redistribuído: verificar direitos antes de compor publicação executável.
+
+## R13 — execução pública independente e experimento de capacidade
+A distribuição textual agora executa sem os fornecedores não redistribuídos. A validação
+local própria cobre AABB de estações retangulares e DAG de ligações; quando os dois
+fornecedores estão presentes, as verificações originais continuam adicionais. A interface e o campo
+`validation_backend` do comparativo distinguem os caminhos; não é evidência de homologação ARGOS/SENTINELA.
+
+Na bancada 02 selecione a estação; na bancada 03 use **+1 capacidade (estação selecionada)**.
+O sistema compara o mesmo layout e a mesma demanda/semente, mudando apenas capacidade
+virtual. O relatório mostra deltas emparelhados de concluídos e descartes, intervalo
+observado de deltas, contagens de vitórias/empates/derrotas e espera p95 quando todas
+as sementes têm conclusão. Ausência de espera observada não é zero. Não se propõe uma
+escolha econômica: custo marginal da estação é desconhecido, portanto o experimento
+mantém custos declarados e suspende recomendação Pareto. Nenhum equipamento comandado.
+
+Testes: `python -m unittest discover -s tests -q`; `python qa.py`; smoke Tk Windows
+(`PYTHONPATH=.`): `python tests/smoke_capacity_r13.py`.
