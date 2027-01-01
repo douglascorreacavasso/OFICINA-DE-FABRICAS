@@ -5,7 +5,7 @@ from heapq import heappush,heappop
 from random import Random
 from statistics import fmean,stdev
 import math,hashlib,json
-from .model import Arrival,Layout,validate_layout,number,integer,digest
+from .model import Arrival,Layout,validate_layout,number,integer,digest,validation_backend
 def quantile(values,p):
     if not values:return None
     a=sorted(values);i=(len(a)-1)*p;l=int(i);f=i-l
@@ -140,6 +140,13 @@ def compare_layouts(layouts,seeds,arrival_factory,horizon=60):
         rr=[a[i] for a in all_results];tp=[x["throughput_per_virtual_min"] for x in rr];waits=[x["wait_p95"] for x in rr]
         row={"name":l.name,"seeds":len(rr),"mean_throughput":fmean(tp),"throughput_std":stdev(tp) if len(tp)>1 else 0,"mean_p95_wait":fmean(waits) if all(v is not None for v in waits) else None,"mean_drops":fmean(x["states"]["dropped"] for x in rr),"cost_virtual":l.cost(),"mean_completed":fmean(x["states"]["completed"] for x in rr),"results":[{"seed":x["seed"],"event_digest":x["event_digest"],"arrivals_digest":x["arrivals_digest"],"states":x["states"],"invariants":x["invariants"]} for x in rr]}
         rows.append(row)
+    pairs=[]
+    for i,l in enumerate(lays[1:],1):
+        comp=[group[i]["states"]["completed"]-group[0]["states"]["completed"] for group in all_results]
+        drops=[group[i]["states"]["dropped"]-group[0]["states"]["dropped"] for group in all_results]
+        waits=[group[i]["wait_p95"]-group[0]["wait_p95"] if group[i]["wait_p95"] is not None and group[0]["wait_p95"] is not None else None for group in all_results]
+        valid_waits=[v for v in waits if v is not None]
+        pairs.append({"base":lays[0].name,"alternative":l.name,"seeds":len(seeds),"mean_completed_delta":fmean(comp),"min_completed_delta":min(comp),"max_completed_delta":max(comp),"completed_wins":sum(v>0 for v in comp),"completed_ties":sum(v==0 for v in comp),"completed_losses":sum(v<0 for v in comp),"mean_dropped_delta":fmean(drops),"mean_p95_wait_delta":fmean(valid_waits) if len(valid_waits)==len(seeds) else None,"paired_wait_coverage":len(valid_waits),"scope":"descrição emparelhada das sementes simuladas, não inferência física nem preço de equipamento"})
     enough=len(seeds)>=50 and all(r["mean_p95_wait"] is not None for r in rows)
     frontier=[]
     if enough:
@@ -147,4 +154,4 @@ def compare_layouts(layouts,seeds,arrival_factory,horizon=60):
             x=(-a["mean_throughput"],a["mean_p95_wait"],a["cost_virtual"]);y=(-b["mean_throughput"],b["mean_p95_wait"],b["cost_virtual"])
             return all(i<=j for i,j in zip(x,y)) and any(i<j for i,j in zip(x,y))
         frontier=[a["name"] for a in rows if not any(dominates(b,a) for b in rows if b is not a)]
-    return {"schema":"fconstrutor.comparison/1","same_seed":True,"same_arrivals_per_seed":all(len({r["arrivals_digest"] for r in group})==1 for group in all_results),"seeds":seeds,"rows":rows,"pareto_candidates":frontier,"comparison_eligible":enough,"reason":"candidatos virtuais não dominados, não escolha física" if enough else "menos de 50 sementes ou faltam jobs concluídos; sem recomendação","scope":"comparação estatística do modelo virtual"}
+    return {"schema":"fconstrutor.comparison/1","validation_backend":validation_backend(),"paired_deltas":pairs,"same_seed":True,"same_arrivals_per_seed":all(len({r["arrivals_digest"] for r in group})==1 for group in all_results),"seeds":seeds,"rows":rows,"pareto_candidates":frontier,"comparison_eligible":enough,"reason":"candidatos virtuais não dominados, não escolha física" if enough else "menos de 50 sementes ou faltam jobs concluídos; sem recomendação","scope":"comparação estatística do modelo virtual"}

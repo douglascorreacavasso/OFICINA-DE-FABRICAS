@@ -2,7 +2,29 @@
 from dataclasses import dataclass,asdict
 from collections import defaultdict
 import math,re,json,hashlib
-from .vendor import argos_geometry,sentinela_esteiras
+try:
+    from .vendor import argos_geometry,sentinela_esteiras
+except ModuleNotFoundError as exc:
+    if exc.name not in ("fconstrutor.vendor","fconstrutor.vendor.argos_geometry","fconstrutor.vendor.sentinela_esteiras"):raise
+    argos_geometry=sentinela_esteiras=None
+def validation_backend():
+    return "vendor+local" if argos_geometry is not None and sentinela_esteiras is not None else "local_aabb_dag"
+def local_aabb(stations,tol=1e-9):
+    for i,a in enumerate(stations):
+        for b in stations[i+1:]:
+            if min(a.x+a.width,b.x+b.width)-max(a.x,b.x)>tol and min(a.y+a.height,b.y+b.height)-max(a.y,b.y)>tol:
+                raise ValueError("AABB local: estações sobrepostas "+a.id+" / "+b.id)
+def local_dag(ids,pairs):
+    graph={k:[] for k in ids};degree={k:0 for k in ids}
+    for a,b in pairs:graph[a].append(b);degree[b]+=1
+    ready=[k for k in ids if degree[k]==0];visited=0
+    while ready:
+        a=ready.pop();visited+=1
+        for b in graph[a]:
+            degree[b]-=1
+            if degree[b]==0:ready.append(b)
+    if visited!=len(ids):raise ValueError("DAG local: ciclo detectado")
+
 ID=re.compile(r"[A-Za-z0-9_-]{1,64}")
 def number(x,field,lo=0,hi=1e6):
     if isinstance(x,bool) or not isinstance(x,(int,float)) or not math.isfinite(x) or not lo<=x<=hi:raise ValueError(f"{field}: número finito entre {lo} e {hi}")
@@ -82,16 +104,20 @@ def validate_layout(d):
     if len(by)!=len(ss):raise ValueError("estação repetida")
     if any(s.x+s.width>w+1e-9 or s.y+s.height>h+1e-9 for s in ss):raise ValueError("estação fora da área virtual")
     # ARGOS original: AABB 3D aplicado a caixas de plano com altura virtual 1.
-    g=argos_geometry.inspect({"objects":[{"id":s.id,"min":[s.x,s.y,0],"max":[s.x+s.width,s.y+s.height,1]} for s in ss]},tolerance=1e-9)
-    if g["findings"]:raise ValueError("ARGOS AABB: "+str(g["findings"]))
+    local_aabb(ss)
+    if argos_geometry is not None:
+        g=argos_geometry.inspect({"objects":[{"id":s.id,"min":[s.x,s.y,0],"max":[s.x+s.width,s.y+s.height,1]} for s in ss]},tolerance=1e-9)
+        if g["findings"]:raise ValueError("ARGOS AABB: "+str(g["findings"]))
     ee=tuple(Edge.from_dict(x) for x in d["edges"]);pairs={(x.source,x.target) for x in ee}
     if len(pairs)!=len(ee) or any(a not in by or b not in by or a==b for a,b in pairs):raise ValueError("ligação repetida ou desconhecida")
     # SENTINELA original: portas tipadas, DAG; um trilho virtual, não executor.
     incoming=defaultdict(list)
     for i,e in enumerate(ee):incoming[e.target].append((i,e.source))
     plan={"nos":[{"id":s.id,"esteira":"virtual","motor":"estacao_declarada","versao":"1.0.0","entradas":{f"p{i}":"objeto" for i,_ in incoming[s.id]},"saidas":{"job":"objeto"},"recursos_exclusivos":[],"custo_ms":0,"memoria_mb":0,"juncao":"nenhuma"} for s in ss],"conexoes":[{"origem":e.source,"saida":"job","destino":e.target,"entrada":f"p{i}"} for i,e in enumerate(ee)],"externas":{},"limites":{"ms":0,"memoria_mb":0}}
-    guard=sentinela_esteiras.executar({"dados":{"plano":plan,"evidencias":[]}})
-    if guard.get("plano_valido") is not True:raise ValueError("SENTINELA DAG/contrato: "+str(guard.get("erros_plano",guard.get("erro"))))
+    local_dag(by,pairs)
+    if sentinela_esteiras is not None:
+        guard=sentinela_esteiras.executar({"dados":{"plano":plan,"evidencias":[]}})
+        if guard.get("plano_valido") is not True:raise ValueError("SENTINELA DAG/contrato: "+str(guard.get("erros_plano",guard.get("erro"))))
     routes={}
     for k,x in d["routes"].items():
         ident(k,"tipo de job")
@@ -125,3 +151,14 @@ def propose_layouts(layout,gap=.35):
     for s in second:x-=s.width;pos[s.id]=(x,y);x-=gap
     attempt("U virtual",pos)
     return used
+
+def capacity_alternative(layout,station_id):
+    """Single-factor virtual intervention: one extra server; no actual equipment."""
+    lay=validate_layout(layout);ident(station_id,"estação")
+    if station_id not in lay.station_by_id:raise ValueError("estação desconhecida")
+    d=lay.to_dict();d["name"]=(lay.name[:70]+" | +1 "+station_id)[:120]
+    for row in d["stations"]:
+        if row["id"]==station_id:
+            if row["capacity"]>=64:raise ValueError("capacidade já no máximo virtual")
+            row["capacity"]+=1
+    return validate_layout(d).to_dict()

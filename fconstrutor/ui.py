@@ -4,7 +4,7 @@ from tkinter import ttk,messagebox,filedialog
 from pathlib import Path
 import json,threading,queue
 from copy import deepcopy
-from .model import validate_layout,propose_layouts,Station,number,integer
+from .model import validate_layout,propose_layouts,Station,number,integer,capacity_alternative,validation_backend
 from .simulation import simulate,compare_layouts,demand
 from .fixtures import demo_layout,scenario
 from .report import write_json,write_csv
@@ -102,6 +102,7 @@ class FactoryApp:
         row=ttk.Frame(self.sim_tab);row.pack(fill="x",pady=8)
         self.runbtn=ttk.Button(row,text="Executar simulação",command=lambda:self.run(False));self.runbtn.pack(side="left",padx=3)
         self.comparebtn=ttk.Button(row,text="Comparar layouts / Pareto",command=lambda:self.run(True));self.comparebtn.pack(side="left",padx=3)
+        self.capbtn=ttk.Button(row,text="+1 capacidade (estação selecionada)",command=lambda:self.run("capacity"));self.capbtn.pack(side="left",padx=3)
         ttk.Button(row,text="Exportar relatório JSON",command=lambda:self.export_result("json")).pack(side="left",padx=3);ttk.Button(row,text="Exportar tabela CSV",command=lambda:self.export_result("csv")).pack(side="left",padx=3)
         self.mix_routes=tk.BooleanVar(value=False)
         ttk.Checkbutton(row,text="Alternar todas as rotas",variable=self.mix_routes).pack(side="left",padx=3)
@@ -201,7 +202,7 @@ class FactoryApp:
             q={**self.data,**d};self.data=validate_layout(q).to_dict();self.invalidate();self.refresh()
         except Exception as e:self.status.set("Fluxo recusado: "+str(e))
     def validate_current(self):
-        try:validate_layout(self.data);self.status.set("Layout, ligações, rotas e área válidos")
+        try:validate_layout(self.data);self.status.set("Layout, ligações, rotas e área válidos | "+validation_backend())
         except ValueError as e:self.status.set(str(e))
     def run(self,comparison):
         if self.running:return
@@ -212,7 +213,11 @@ class FactoryApp:
             number(h,"horizonte",1e-6);integer(n,"chegadas",0,10000);number(interval,"intervalo",1e-6);integer(seed,"seed",0,2**32-1);integer(ns,"sementes",1,200)
             if q["scenario"]=="variavel":q["kind"]="variavel"
             alts=[lay]
-            if comparison:
+            if comparison=="capacity":
+                sel=self.table.selection()
+                if len(sel)!=1:raise ValueError("Selecione uma estação na aba 02")
+                alts.append(capacity_alternative(lay,sel[0]))
+            elif comparison:
                 for item in propose_layouts(lay):
                     if item["valido"]:
                         d=item["layout"]
@@ -220,12 +225,18 @@ class FactoryApp:
                         alts.append(d)
                 if len(alts)<2:raise ValueError("nenhuma alternativa cabe na área virtual")
             rev=self.revision;mix=self.mix_routes.get()
-            self.running=True;self.runbtn.state(["disabled"]);self.comparebtn.state(["disabled"]);self.status.set("Simulando eventos virtuais…")
+            self.running=True;self.runbtn.state(["disabled"]);self.comparebtn.state(["disabled"]);self.capbtn.state(["disabled"]);self.status.set("Simulando eventos virtuais…")
             def work():
                 try:
                     source=lambda s:(mixed_demand if mix else demand)(lay,h,n,s,q["kind"],interval)
                     replay=None
-                    if comparison:out=compare_layouts(alts,[seed+i for i in range(ns)],source,h)
+                    if comparison:
+                        out=compare_layouts(alts,[seed+i for i in range(ns)],source,h)
+                        if comparison=="capacity":
+                            out["intervention"]={"station_id":sel[0],"capacity_increment":1,"cost_assumption":"custos originais mantidos apenas para isolar capacidade; custo marginal desconhecido","physical_control":False}
+                            out["pareto_candidates"]=[];out["comparison_eligible"]=False
+                            out["reason"]="Experimento isolado: custo marginal desconhecido, sem recomendação econômica."
+
                     else:
                         arrivals=source(seed);tape=Tape() if len(arrivals)<=2000 else None
                         out=simulate(lay,arrivals,seed,h,trace_sink=tape)
@@ -236,7 +247,7 @@ class FactoryApp:
         except Exception as e:self.status.set(str(e))
     def _poll(self):
         try:
-            r,replay,err,rev=self.worker_queue.get_nowait();self.running=False;self.runbtn.state(["!disabled"]);self.comparebtn.state(["!disabled"])
+            r,replay,err,rev=self.worker_queue.get_nowait();self.running=False;self.runbtn.state(["!disabled"]);self.comparebtn.state(["!disabled"]);self.capbtn.state(["!disabled"])
             if rev!=self.revision:self.status.set("Layout alterado durante simulação · execute novamente")
             elif err:self.status.set("Simulação recusada: "+err)
             else:
@@ -251,12 +262,12 @@ class FactoryApp:
             s=r["states"];self.metrics.set(f'Concluídos {s["completed"]} | descartes {s["dropped"]} | em processo {s["queued"]+s["in_service"]+s["in_transit"]} | vazão {fmt(r["throughput_per_virtual_min"])} / min virtual | espera p95 {fmt(r["wait_p95"])}')
             titles=["Chegadas","Concluídos","Fila máx.","Utilização %","Descartes"]
             for x in r["stations"]:self.metric_tree.insert("","end",text=x["id"],values=(x["arrived"],x["completed_visits"],x["max_queue"],fmt(x["utilization"]*100) if x["utilization"] is not None else "indisponível",x["dropped"]))
-            self.resulttext.insert("1.0",json.dumps({"invariantes":r["invariants"],"pressão_virtual":r["pressure_candidates"],"seed":r["seed"],"digest":r["event_digest"]},ensure_ascii=False,indent=2))
+            self.resulttext.insert("1.0",json.dumps({"backend":validation_backend(),"invariantes":r["invariants"],"pressão_virtual":r["pressure_candidates"],"seed":r["seed"],"digest":r["event_digest"]},ensure_ascii=False,indent=2))
         else:
             titles=["Vazão média","p95 média","Custo virtual","Descartes","Sementes"]
             for x in r["rows"]:self.metric_tree.insert("","end",text=x["name"],values=(fmt(x["mean_throughput"]),fmt(x["mean_p95_wait"]),fmt(x["cost_virtual"]),fmt(x["mean_drops"]),x["seeds"]))
             self.metrics.set("Pareto virtual: "+(", ".join(r["pareto_candidates"]) or "não elegível")+" | "+r["reason"])
-            self.resulttext.insert("1.0",json.dumps({"mesmas_seeds":r["same_seed"],"mesmas_chegadas":r["same_arrivals_per_seed"],"candidatos":r["pareto_candidates"],"limite":r["reason"]},ensure_ascii=False,indent=2))
+            self.resulttext.insert("1.0",json.dumps({"backend":r.get("validation_backend"),"intervencao":r.get("intervention"),"deltas_pareados":r.get("paired_deltas",[]),"mesmas_seeds":r["same_seed"],"mesmas_chegadas":r["same_arrivals_per_seed"],"candidatos":r["pareto_candidates"],"limite":r["reason"]},ensure_ascii=False,indent=2))
         for k,t in zip(("a","b","c","d","e"),titles):self.metric_tree.heading(k,text=t)
         self.status.set("Resultado virtual disponível · nenhum controle físico")
     def export_result(self,kind):
